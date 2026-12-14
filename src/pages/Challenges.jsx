@@ -8,7 +8,6 @@ import {
   CalendarDays,
   Clock,
   CheckCircle2,
-  Circle,
   Zap,
   Code2,
   Database,
@@ -19,9 +18,10 @@ import {
 } from "lucide-react";
 
 import DashboardLayout from "../layouts/DashboardLayout";
+import { callAI } from "../lib/aiApi";
 
 
-const challenges = [
+const sampleChallenges = [
   {
     id: 1,
     title: "Reverse a String",
@@ -113,11 +113,16 @@ function Challenges() {
 
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedDifficulty, setSelectedDifficulty] = useState("All");
+  const [challenges, setChallenges] = useState(sampleChallenges);
   const [completed, setCompleted] = useState([]);
   const [activeChallenge, setActiveChallenge] = useState(null);
   const [answer, setAnswer] = useState("");
   const [showHint, setShowHint] = useState(false);
   const [showSolution, setShowSolution] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [isEvaluating, setIsEvaluating] = useState(false);
+  const [aiError, setAiError] = useState("");
+  const [grade, setGrade] = useState(null);
 
   const categories = [
     "All",
@@ -144,16 +149,31 @@ function Challenges() {
     .filter((challenge) => completed.includes(challenge.id))
     .reduce((total, challenge) => total + challenge.points, 0);
 
-  const handleComplete = () => {
+  const handleComplete = async () => {
     if (!activeChallenge || completed.includes(activeChallenge.id)) {
       return;
     }
-
-    setCompleted((previous) => [...previous, activeChallenge.id]);
-    setActiveChallenge(null);
-    setAnswer("");
-    setShowHint(false);
-    setShowSolution(false);
+    setIsEvaluating(true);
+    setAiError("");
+    try {
+      const result = await callAI("challenges/evaluate", {
+        question: activeChallenge.question,
+        answer,
+        category: activeChallenge.category
+      });
+      setGrade(result);
+      if (result.passed) {
+        setCompleted((previous) => [...previous, activeChallenge.id]);
+        setActiveChallenge(null);
+        setAnswer("");
+        setShowHint(false);
+        setShowSolution(false);
+      }
+    } catch (err) {
+      setAiError(err.message);
+    } finally {
+      setIsEvaluating(false);
+    }
   };
 
   const openChallenge = (challenge) => {
@@ -161,6 +181,25 @@ function Challenges() {
     setAnswer("");
     setShowHint(false);
     setShowSolution(false);
+    setGrade(null);
+    setAiError("");
+  };
+
+  const generateChallenge = async () => {
+    setIsGenerating(true);
+    setAiError("");
+    try {
+      const category = selectedCategory === "All" ? "Python" : selectedCategory;
+      const difficulty = selectedDifficulty === "All" ? "Easy" : selectedDifficulty;
+      const challenge = await callAI("challenges/generate", { category, difficulty });
+      setChallenges((previous) => [...previous, challenge]);
+      setSelectedCategory(category);
+      setSelectedDifficulty(difficulty);
+    } catch (err) {
+      setAiError(err.message);
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   return (
@@ -199,9 +238,9 @@ function Challenges() {
               <Flame size={21} />
             </div>
 
-            <h2>7 Days</h2>
+            <h2>0 Days</h2>
             <p>Current Streak</p>
-            <small>Demo streak</small>
+            <small>Keep practising to build a streak</small>
           </div>
 
           <div className="challenge-stat-card">
@@ -274,9 +313,14 @@ function Challenges() {
         <div className="challenge-section-heading">
           <div>
             <h2>Explore Challenges</h2>
-            <p>Choose a challenge that matches your skills.</p>
+            <p>Choose a challenge or ask AI to create a new one.</p>
           </div>
+          <button className="primary-btn" onClick={generateChallenge} disabled={isGenerating}>
+            <Zap size={16} /> {isGenerating ? "Generating..." : "Generate AI Challenge"}
+          </button>
         </div>
+
+        {aiError && <p className="form-error">{aiError}</p>}
 
 
         <div className="challenge-filters">
@@ -457,6 +501,16 @@ function Challenges() {
                 rows={7}
               />
 
+              {grade && (
+                <div className="challenge-hint-box">
+                  <strong>AI score: {grade.score}/100</strong>
+                  <p>{grade.feedback}</p>
+                  {grade.improvements.map((item, index) => <p key={index}>{item}</p>)}
+                  {!grade.passed && <p>Reach 70 points to complete this challenge.</p>}
+                </div>
+              )}
+              {aiError && <p className="form-error">{aiError}</p>}
+
 
               <button
                 className="challenge-hint-btn"
@@ -501,20 +555,17 @@ function Challenges() {
                 <button
                   className="primary-btn"
                   onClick={handleComplete}
-                  disabled={completed.includes(activeChallenge.id)}
+                  disabled={completed.includes(activeChallenge.id) || isEvaluating}
                 >
                   <CheckCircle2 size={16} />
-                  {completed.includes(activeChallenge.id)
+                  {isEvaluating ? "Checking answer..." : completed.includes(activeChallenge.id)
                     ? "Already Completed"
-                    : "Mark as Completed"}
+                    : "Check with AI"}
                 </button>
 
               </div>
 
-              <p className="challenge-demo-warning">
-                Demo mode: completion is self-reported. Answers are not
-                automatically evaluated.
-              </p>
+              <p className="challenge-demo-warning">AI checks your answer; scores below 70 can be revised and submitted again.</p>
 
             </div>
 

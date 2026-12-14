@@ -11,7 +11,6 @@ import {
   Clock,
   Sparkles,
   CircleCheck,
-  Play
 } from "lucide-react";
 
 import {
@@ -24,48 +23,31 @@ import {
   ResponsiveContainer
 } from "recharts";
 
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import DashboardLayout from "../layouts/DashboardLayout";
-
-
-const performanceData = [
-  { day: "Mon", score: 55 },
-  { day: "Tue", score: 68 },
-  { day: "Wed", score: 62 },
-  { day: "Thu", score: 78 },
-  { day: "Fri", score: 72 },
-  { day: "Sat", score: 88 },
-  { day: "Sun", score: 82 }
-];
-
-
-const interviews = [
-  {
-    role: "Frontend Developer",
-    date: "12 Dec 2026",
-    duration: "18 min",
-    score: 85,
-    status: "Completed"
-  },
-  {
-    role: "Python Developer",
-    date: "10 Dec 2026",
-    duration: "22 min",
-    score: 76,
-    status: "Completed"
-  },
-  {
-    role: "HR Interview",
-    date: "08 Dec 2026",
-    duration: "15 min",
-    score: 91,
-    status: "Completed"
-  }
-];
+import { getCurrentUser } from "../lib/currentUser";
+import { getAI } from "../lib/aiApi";
 
 
 function Dashboard() {
   const navigate = useNavigate();
+  const user = getCurrentUser();
+  const [reports, setReports] = useState([]);
+
+  useEffect(() => {
+    getAI("interviews/reports")
+      .then((result) => setReports(result.reports || []))
+      .catch(() => setReports([]));
+  }, []);
+
+  const averageScore = reports.length
+    ? Math.round(reports.reduce((total, report) => total + report.score, 0) / reports.length)
+    : "N/A";
+  const chartData = useMemo(() => [...reports].reverse().slice(-7).map((report) => ({
+    day: new Date(report.createdAt).toLocaleDateString(undefined, { weekday: "short" }),
+    score: report.score
+  })), [reports]);
 
   return (
     <DashboardLayout>
@@ -75,10 +57,10 @@ function Dashboard() {
       <div className="welcome-section">
 
         <div>
-          <p className="welcome-date">SATURDAY, DECEMBER 12, 2026</p>
+          <p className="welcome-date">{new Date().toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" }).toUpperCase()}</p>
 
           <h1>
-            Welcome back, <span>Student!</span> 👋
+            Welcome back, <span>{user?.fullName || "there"}!</span> 👋
           </h1>
 
           <p className="welcome-description">
@@ -118,7 +100,7 @@ function Dashboard() {
             <div className="progress-fill"></div>
           </div>
 
-          <span>65% completed</span>
+          <span>Profile details come from your account</span>
         </div>
 
         <button
@@ -140,12 +122,12 @@ function Dashboard() {
             <div className="stat-icon purple">
               <Video size={21} />
             </div>
-            <span className="stat-change">+12%</span>
+            <span className="stat-change">New</span>
           </div>
 
-          <h2>24</h2>
+          <h2>{reports.length}</h2>
           <p>Total Interviews</p>
-          <span className="stat-subtitle">Compared to last month</span>
+          <span className="stat-subtitle">Complete an interview to get a score</span>
         </div>
 
 
@@ -154,10 +136,10 @@ function Dashboard() {
             <div className="stat-icon blue">
               <Target size={21} />
             </div>
-            <span className="stat-change">+8%</span>
+            <span className="stat-change">New</span>
           </div>
 
-          <h2>82<span className="stat-unit">/100</span></h2>
+          <h2>{averageScore}<span className="stat-unit">/100</span></h2>
           <p>Average Score</p>
           <span className="stat-subtitle">Your overall performance</span>
         </div>
@@ -168,10 +150,10 @@ function Dashboard() {
             <div className="stat-icon orange">
               <Flame size={21} />
             </div>
-            <span className="stat-change">Active</span>
+            <span className="stat-change">No activity</span>
           </div>
 
-          <h2>7 Days</h2>
+          <h2>0 Days</h2>
           <p>Practice Streak</p>
           <span className="stat-subtitle">Keep the momentum going!</span>
         </div>
@@ -185,7 +167,7 @@ function Dashboard() {
             <span className="stat-change">+3</span>
           </div>
 
-          <h2>18</h2>
+          <h2>0</h2>
           <p>Challenges Completed</p>
           <span className="stat-subtitle">Keep learning every day</span>
         </div>
@@ -212,15 +194,12 @@ function Dashboard() {
           </div>
 
           <div className="chart-summary">
-            <h2>82.4<span>/100</span></h2>
-            <span className="chart-growth">
-              <ArrowUpRight size={15} /> 12.5%
-            </span>
+            <h2>{averageScore}<span>/100</span></h2>
           </div>
 
           <div className="performance-chart">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={performanceData}>
+              <AreaChart data={chartData}>
 
                 <defs>
                   <linearGradient
@@ -349,7 +328,7 @@ function Dashboard() {
         </div>
 
 
-        <div className="interview-table">
+          <div className="interview-table">
 
           <div className="interview-table-header">
             <span>INTERVIEW</span>
@@ -359,33 +338,16 @@ function Dashboard() {
             <span>STATUS</span>
           </div>
 
-          {interviews.map((item, index) => (
-
-            <div className="interview-row" key={index}>
-
-              <div className="interview-role">
-                <div className="interview-icon">
-                  <Video size={17} />
-                </div>
-
-                <strong>{item.role}</strong>
-              </div>
-
-              <span>{item.date}</span>
-
-              <span>{item.duration}</span>
-
-              <strong className="interview-score">
-                {item.score}/100
-              </strong>
-
-              <span className="interview-status">
-                {item.status}
-              </span>
-
+          {reports.slice(0, 3).map((item) => (
+            <div className="interview-row" key={item._id || item.id}>
+              <div className="interview-role"><div className="interview-icon"><Video size={17} /></div><strong>{item.role} ({item.category})</strong></div>
+              <span>{new Date(item.createdAt).toLocaleDateString()}</span>
+              <span>{item.questionsAnswered} questions</span>
+              <strong className="interview-score">{item.score}/100</strong>
+              <span className="interview-status">Completed</span>
             </div>
-
           ))}
+          {!reports.length && <div className="interview-row"><span>No interview reports yet. Complete an AI interview to get your first report.</span></div>}
 
         </div>
 

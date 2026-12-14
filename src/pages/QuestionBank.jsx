@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import DashboardLayout from "../layouts/DashboardLayout";
+import { callAI } from "../lib/aiApi";
 
 const questions = [
   {
@@ -184,8 +185,12 @@ function QuestionBank() {
   const [openQuestion, setOpenQuestion] = useState(null);
   const [bookmarks, setBookmarks] = useState([]);
   const [showBookmarks, setShowBookmarks] = useState(false);
+  const [aiQuestions, setAIQuestions] = useState([]);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [aiError, setAiError] = useState("");
 
-  const filteredQuestions = questions.filter((item) => {
+  const allQuestions = [...questions, ...aiQuestions];
+  const filteredQuestions = allQuestions.filter((item) => {
     const matchesSearch =
       item.question.toLowerCase().includes(search.toLowerCase()) ||
       item.answer.toLowerCase().includes(search.toLowerCase());
@@ -213,6 +218,29 @@ function QuestionBank() {
         ? previous.filter((item) => item !== id)
         : [...previous, id]
     );
+  };
+
+  const generateQuestions = async () => {
+    setIsGenerating(true);
+    setAiError("");
+    try {
+      const result = await callAI("questions/generate", {
+        category: category === "All" ? "JavaScript" : category,
+        difficulty: difficulty === "All Levels" ? "Beginner" : difficulty,
+        count: 5
+      });
+      setAIQuestions((previous) => [
+        ...previous,
+        ...result.questions.map((item, index) => ({
+          ...item,
+          id: `ai-${Date.now()}-${index}`
+        }))
+      ]);
+    } catch (err) {
+      setAiError(err.message);
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const getDifficultyClass = (level) => {
@@ -249,7 +277,7 @@ function QuestionBank() {
             <div className="question-stat-icon purple">
               <BookOpen size={20} />
             </div>
-            <h2>{questions.length}</h2>
+            <h2>{allQuestions.length}</h2>
             <p>Total Questions</p>
           </div>
 
@@ -356,12 +384,13 @@ function QuestionBank() {
             </p>
           </div>
 
-          <span>
-            <Sparkles size={15} />
-            Interview Preparation
-          </span>
+          <button className="primary-btn" onClick={generateQuestions} disabled={isGenerating}>
+            <Sparkles size={15} /> {isGenerating ? "Generating..." : "Generate with AI"}
+          </button>
         </div>
 
+
+        {aiError && <p className="form-error">{aiError}</p>}
 
         <div className="question-list">
 

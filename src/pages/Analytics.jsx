@@ -1,13 +1,11 @@
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   TrendingUp,
   Target,
   Video,
   Trophy,
-  ArrowUpRight,
-  ArrowDownRight,
   BrainCircuit,
   CheckCircle2,
   Clock,
@@ -27,69 +25,32 @@ import {
 } from "recharts";
 
 import DashboardLayout from "../layouts/DashboardLayout";
-
-
-const weeklyData = [
-  { day: "Mon", score: 55 },
-  { day: "Tue", score: 65 },
-  { day: "Wed", score: 60 },
-  { day: "Thu", score: 75 },
-  { day: "Fri", score: 72 },
-  { day: "Sat", score: 88 },
-  { day: "Sun", score: 82 }
-];
-
-const monthlyData = [
-  { day: "Week 1", score: 58 },
-  { day: "Week 2", score: 67 },
-  { day: "Week 3", score: 76 },
-  { day: "Week 4", score: 84 }
-];
-
-const skillData = [
-  { skill: "Communication", score: 85 },
-  { skill: "Problem Solving", score: 78 },
-  { skill: "Technical Skills", score: 90 },
-  { skill: "Confidence", score: 72 },
-  { skill: "Time Management", score: 80 }
-];
-
-const interviewHistory = [
-  {
-    role: "Frontend Developer",
-    date: "12 Dec 2026",
-    score: 85,
-    duration: "18 min"
-  },
-  {
-    role: "Python Developer",
-    date: "10 Dec 2026",
-    score: 76,
-    duration: "22 min"
-  },
-  {
-    role: "HR Interview",
-    date: "08 Dec 2026",
-    score: 91,
-    duration: "15 min"
-  },
-  {
-    role: "Java Developer",
-    date: "05 Dec 2026",
-    score: 68,
-    duration: "20 min"
-  }
-];
+import { getAI } from "../lib/aiApi";
 
 
 function Analytics() {
 
   const [timeRange, setTimeRange] = useState("week");
+  const [reports, setReports] = useState([]);
 
-  const chartData =
-    timeRange === "week" ? weeklyData : monthlyData;
+  useEffect(() => {
+    getAI("interviews/reports")
+      .then((result) => setReports(result.reports || []))
+      .catch(() => setReports([]));
+  }, []);
 
-  const averageScore = 82;
+  const chartData = useMemo(() => [...reports].reverse().slice(timeRange === "week" ? -7 : -30).map((report) => ({
+    day: new Date(report.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+    score: report.score
+  })), [reports, timeRange]);
+  const averageScore = reports.length
+    ? Math.round(reports.reduce((total, report) => total + report.score, 0) / reports.length)
+    : "N/A";
+  const skillData = [...new Set(reports.map((report) => report.category))].map((category) => {
+    const categoryReports = reports.filter((report) => report.category === category);
+    return { skill: category, score: Math.round(categoryReports.reduce((total, report) => total + report.score, 0) / categoryReports.length) };
+  });
+  const interviewHistory = reports;
 
   return (
     <DashboardLayout>
@@ -123,14 +84,12 @@ function Analytics() {
               <div className="analytics-icon purple">
                 <Target size={21} />
               </div>
-              <span className="analytics-positive">
-                <ArrowUpRight size={14} /> 12%
-              </span>
+              <span className="analytics-neutral">No data</span>
             </div>
 
             <h2>{averageScore}<span>/100</span></h2>
             <p>Average Performance</p>
-            <small>Compared to previous period</small>
+            <small>Complete an interview to get a score</small>
           </div>
 
 
@@ -139,12 +98,10 @@ function Analytics() {
               <div className="analytics-icon blue">
                 <Video size={21} />
               </div>
-              <span className="analytics-positive">
-                <ArrowUpRight size={14} /> 8%
-              </span>
+              <span className="analytics-neutral">No data</span>
             </div>
 
-            <h2>24</h2>
+            <h2>{reports.length}</h2>
             <p>Total Interviews</p>
             <small>Practice sessions completed</small>
           </div>
@@ -155,12 +112,10 @@ function Analytics() {
               <div className="analytics-icon green">
                 <Trophy size={21} />
               </div>
-              <span className="analytics-positive">
-                <ArrowUpRight size={14} /> 3
-              </span>
+              <span className="analytics-neutral">No data</span>
             </div>
 
-            <h2>18</h2>
+            <h2>0</h2>
             <p>Challenges Completed</p>
             <small>Learning achievements</small>
           </div>
@@ -172,11 +127,11 @@ function Analytics() {
                 <Clock size={21} />
               </div>
               <span className="analytics-neutral">
-                Consistent
+              No activity yet
               </span>
             </div>
 
-            <h2>12.5<span> hrs</span></h2>
+            <h2>0<span> hrs</span></h2>
             <p>Practice Time</p>
             <small>Total learning time</small>
           </div>
@@ -212,8 +167,7 @@ function Analytics() {
               <h2>{averageScore}/100</h2>
 
               <span>
-                <TrendingUp size={15} />
-                Improving
+                No interview scores yet
               </span>
             </div>
 
@@ -304,36 +258,36 @@ function Analytics() {
 
             <div className="summary-score-circle">
               <div>
-                <h2>82%</h2>
-                <span>Overall Score</span>
+                <h2>—</h2>
+                <span>No scores yet</span>
               </div>
             </div>
 
             <div className="summary-indicator">
               <span>Technical Knowledge</span>
-              <strong>90%</strong>
+              <strong>—</strong>
             </div>
 
             <div className="summary-track">
-              <div style={{ width: "90%" }} />
+              <div style={{ width: "0%" }} />
             </div>
 
             <div className="summary-indicator">
               <span>Communication</span>
-              <strong>85%</strong>
+              <strong>—</strong>
             </div>
 
             <div className="summary-track">
-              <div style={{ width: "85%" }} />
+              <div style={{ width: "0%" }} />
             </div>
 
             <div className="summary-indicator">
               <span>Confidence</span>
-              <strong>72%</strong>
+              <strong>—</strong>
             </div>
 
             <div className="summary-track">
-              <div style={{ width: "72%" }} />
+              <div style={{ width: "0%" }} />
             </div>
 
           </div>
@@ -431,10 +385,7 @@ function Analytics() {
             </p>
 
             <ul>
-              <li>Strong technical knowledge</li>
-              <li>Good problem-solving abilities</li>
-              <li>Consistent practice habits</li>
-              <li>Good communication skills</li>
+              <li>Complete an interview to see your strengths.</li>
             </ul>
 
           </div>
@@ -452,10 +403,7 @@ function Analytics() {
             </p>
 
             <ul>
-              <li>Build more interview confidence</li>
-              <li>Improve time management</li>
-              <li>Practise explaining technical concepts</li>
-              <li>Attempt more advanced questions</li>
+              <li>Your improvement suggestions will appear after your first interview.</li>
             </ul>
 
           </div>
@@ -486,12 +434,12 @@ function Analytics() {
 
                 <div className="history-role">
                   <h4>{item.role}</h4>
-                  <p>{item.date}</p>
+                  <p>{new Date(item.createdAt).toLocaleDateString()}</p>
                 </div>
 
                 <div className="history-duration">
                   <Clock size={14} />
-                  {item.duration}
+                  {item.questionsAnswered} questions
                 </div>
 
                 <div className="history-score">
@@ -509,8 +457,7 @@ function Analytics() {
 
         <p className="analytics-demo-note">
           <CheckCircle2 size={14} />
-          Demonstration analytics data. Real performance data
-          will be connected through the backend.
+          Interview reports are saved after AI evaluation. Challenge history will appear here when challenge tracking is added.
         </p>
 
       </div>

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import DashboardLayout from "../layouts/DashboardLayout";
+import { callAI } from "../lib/aiApi";
 
 const questionBank = {
   "Web Developer": [
@@ -59,14 +60,6 @@ const questionBank = {
   ]
 };
 
-const hrQuestionBank = [
-  "Tell me about yourself.",
-  "What are your greatest strengths and weaknesses?",
-  "Why do you want to join our company?",
-  "How do you handle pressure and tight deadlines?",
-  "Where do you see yourself in five years?"
-];
-
 function MockInterview() {
   const [role, setRole] = useState("Web Developer");
   const [difficulty, setDifficulty] = useState("Intermediate");
@@ -74,12 +67,13 @@ function MockInterview() {
 
   const [started, setStarted] = useState(false);
   const [completed, setCompleted] = useState(false);
+  const [questions, setQuestions] = useState([]);
+  const [report, setReport] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const [questionIndex, setQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState({});
-
-  const questions =
-    interviewType === "HR" ? hrQuestionBank : questionBank[role];
 
   const currentQuestion = questions[questionIndex];
 
@@ -96,19 +90,45 @@ function MockInterview() {
     });
   };
 
-  const startInterview = () => {
+  const startInterview = async () => {
     setQuestionIndex(0);
     setAnswers({});
     setCompleted(false);
-    setStarted(true);
+    setReport(null);
+    setError("");
+    setIsLoading(true);
+    try {
+      const result = await callAI("interviews/questions", { role, difficulty, category: interviewType, count: 5 });
+      setQuestions(result.questions);
+      setStarted(true);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const nextQuestion = () => {
+  const nextQuestion = async () => {
     if (questionIndex < questions.length - 1) {
       setQuestionIndex(questionIndex + 1);
     } else {
-      setStarted(false);
-      setCompleted(true);
+      setError("");
+      setIsLoading(true);
+      try {
+        const result = await callAI("interviews/evaluate", {
+          role,
+          difficulty,
+          category: interviewType,
+          answers: questions.map((question, index) => ({ question, answer: answers[index] || "" }))
+        });
+        setReport(result);
+        setStarted(false);
+        setCompleted(true);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -123,6 +143,8 @@ function MockInterview() {
     setCompleted(false);
     setQuestionIndex(0);
     setAnswers({});
+    setReport(null);
+    setError("");
   };
 
   return (
@@ -254,11 +276,13 @@ function MockInterview() {
                 <button
                   className="start-interview-btn"
                   onClick={startInterview}
+                  disabled={isLoading}
                 >
                   <Video size={18} />
-                  Start Interview
+                  {isLoading ? "Generating questions..." : "Start Interview"}
                   <ChevronRight size={18} />
                 </button>
+                {error && <p className="form-error">{error}</p>}
 
               </div>
 
@@ -390,8 +414,9 @@ function MockInterview() {
                 <button
                   className="next-question-btn"
                   onClick={nextQuestion}
+                  disabled={isLoading}
                 >
-                  {questionIndex === questions.length - 1
+                  {isLoading ? "Evaluating..." : questionIndex === questions.length - 1
                     ? "Finish Interview"
                     : "Next Question"}
 
@@ -401,11 +426,7 @@ function MockInterview() {
 
             </div>
 
-            <p className="interview-demo-note">
-              <Sparkles size={14} />
-              Demo interview: questions are sample questions.
-              AI evaluation will be added later.
-            </p>
+            {error && <p className="form-error">{error}</p>}
 
           </div>
         )}
@@ -443,10 +464,14 @@ function MockInterview() {
               </div>
             </div>
 
-            <p className="evaluation-notice">
-              AI scoring and personalised feedback will be available
-              after backend integration.
-            </p>
+            {report && (
+              <div className="completed-summary">
+                <div><span>AI Score</span><strong>{report.score}/100</strong></div>
+                <div><span>Feedback</span><strong>{report.feedback}</strong></div>
+                <div><span>Strengths</span><strong>{report.strengths.join(" • ") || "Keep practising"}</strong></div>
+                <div><span>To improve</span><strong>{report.improvements.join(" • ") || "Continue practising"}</strong></div>
+              </div>
+            )}
 
             <div className="completed-actions">
               <button

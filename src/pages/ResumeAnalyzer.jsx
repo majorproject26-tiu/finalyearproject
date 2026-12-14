@@ -9,15 +9,18 @@ import {
   Target,
   Sparkles,
   TrendingUp,
-  X,
   ScanSearch
 } from "lucide-react";
 
 import DashboardLayout from "../layouts/DashboardLayout";
+import { callAI } from "../lib/aiApi";
+import { getCurrentUser } from "../lib/currentUser";
 
 function ResumeAnalyzer() {
   const [file, setFile] = useState(null);
   const [analyzed, setAnalyzed] = useState(false);
+  const [results, setResults] = useState(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [error, setError] = useState("");
 
   const handleFile = (e) => {
@@ -25,6 +28,7 @@ function ResumeAnalyzer() {
 
     setError("");
     setAnalyzed(false);
+    setResults(null);
 
     if (!selectedFile) return;
 
@@ -49,31 +53,34 @@ function ResumeAnalyzer() {
     setError("");
   };
 
-  const analyzeResume = () => {
+  const analyzeResume = async () => {
     if (!file) {
       setError("Please upload your resume first.");
       return;
     }
 
-    setAnalyzed(true);
+    setIsAnalyzing(true);
+    setError("");
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      }
+      const fileData = `data:application/pdf;base64,${btoa(binary)}`;
+      const result = await callAI("resumes/analyze", {
+        fileName: file.name,
+        fileData,
+        role: getCurrentUser()?.jobRole || ""
+      });
+      setResults(result);
+      setAnalyzed(true);
+    } catch (err) {
+      setError(err.message || "Could not analyze this resume.");
+    } finally {
+      setIsAnalyzing(false);
+    }
   };
-
-  const skills = [
-    "HTML",
-    "CSS",
-    "JavaScript",
-    "React",
-    "Python",
-    "SQL"
-  ];
-
-  const suggestions = [
-    "Add measurable achievements to your experience section.",
-    "Include relevant technical keywords for your target role.",
-    "Improve your professional summary with specific skills.",
-    "Add project descriptions with technologies used.",
-    "Include relevant certifications and internship experience."
-  ];
 
   return (
     <DashboardLayout>
@@ -166,15 +173,14 @@ function ResumeAnalyzer() {
           <button
             className="analyze-resume-btn"
             onClick={analyzeResume}
-            disabled={!file}
+            disabled={!file || isAnalyzing}
           >
             <Sparkles size={17} />
-            Analyze Resume
+            {isAnalyzing ? "Analyzing with AI..." : "Analyze Resume"}
           </button>
 
           <p className="upload-privacy">
-            Your uploaded file is currently processed only in this
-            frontend demo. No AI analysis or server upload occurs yet.
+            Your PDF is sent to the PrepAI backend and OpenAI for analysis. Avoid uploading a resume you do not want processed by the AI service.
           </p>
 
         </div>
@@ -189,10 +195,10 @@ function ResumeAnalyzer() {
               <div>
                 <p className="module-eyebrow">ANALYSIS REPORT</p>
                 <h2>Your Resume Overview</h2>
-                <p>Sample demonstration results for the uploaded file.</p>
+                <p>{results?.summary}</p>
               </div>
 
-              <span className="demo-result-label">DEMO RESULTS</span>
+              <span className="demo-result-label">AI REVIEW</span>
             </div>
 
 
@@ -205,9 +211,9 @@ function ResumeAnalyzer() {
                   <Target size={21} />
                 </div>
 
-                <h2>78<span>/100</span></h2>
-                <p>Sample ATS Score</p>
-                <small>Illustrative score only</small>
+                <h2>{results?.score ?? "—"}<span>/100</span></h2>
+                <p>Resume Review Score</p>
+                <small>AI guidance, not a hiring prediction</small>
               </div>
 
               <div className="analysis-stat-card">
@@ -215,9 +221,9 @@ function ResumeAnalyzer() {
                   <CheckCircle2 size={21} />
                 </div>
 
-                <h2>12</h2>
-                <p>Identified Keywords</p>
-                <small>Example result</small>
+                <h2>{results?.skills?.length || 0}</h2>
+                <p>Identified Skills</p>
+                <small>Extracted from your PDF</small>
               </div>
 
               <div className="analysis-stat-card">
@@ -225,9 +231,9 @@ function ResumeAnalyzer() {
                   <TrendingUp size={21} />
                 </div>
 
-                <h2>5</h2>
+                <h2>{results?.improvements?.length || 0}</h2>
                 <p>Improvement Areas</p>
-                <small>Example suggestions</small>
+                <small>Suggested by AI</small>
               </div>
 
             </div>
@@ -244,14 +250,14 @@ function ResumeAnalyzer() {
                 </h3>
 
                 <p className="analysis-panel-description">
-                  Example skills for a technology resume.
-                  These have not been extracted from your PDF.
+                  Skills identified in your uploaded resume.
                 </p>
 
                 <div className="skill-tags">
-                  {skills.map(skill => (
-                    <span key={skill}>{skill}</span>
+                  {(results?.skills || []).map((skill, index) => (
+                    <span key={`${skill}-${index}`}>{skill}</span>
                   ))}
+                  {!results?.skills?.length && <span>No skills were identified.</span>}
                 </div>
               </div>
 
@@ -263,12 +269,13 @@ function ResumeAnalyzer() {
                 </h3>
 
                 <div className="suggestion-list">
-                  {suggestions.map((suggestion, index) => (
+                  {(results?.improvements || []).map((suggestion, index) => (
                     <div className="suggestion-item" key={index}>
                       <span>{index + 1}</span>
                       <p>{suggestion}</p>
                     </div>
                   ))}
+                  {!results?.improvements?.length && <p>No improvement suggestions returned.</p>}
                 </div>
               </div>
 

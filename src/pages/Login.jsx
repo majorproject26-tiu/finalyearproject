@@ -9,16 +9,22 @@ import {
   Lock,
   ArrowRight
 } from "lucide-react";
+import { getRecaptchaToken } from "../lib/recaptcha";
+import { submitAuth } from "../lib/authApi";
+import RecaptchaV3Button from "../components/RecaptchaV3Button";
 
 function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [recaptchaToken, setRecaptchaToken] = useState("");
+  const [recaptchaCreatedAt, setRecaptchaCreatedAt] = useState(0);
 
   const navigate = useNavigate();
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
 
@@ -32,8 +38,25 @@ function Login() {
       return;
     }
 
-    // Temporary frontend demonstration
-    navigate("/dashboard");
+    if (!recaptchaToken) {
+      setError("Please click Verify to complete the reCAPTCHA security check.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const freshToken = Date.now() - recaptchaCreatedAt < 110000
+        ? recaptchaToken
+        : await getRecaptchaToken("login");
+      await submitAuth("login", { email: email.trim(), password, recaptchaToken: freshToken });
+      navigate("/dashboard");
+    } catch (err) {
+      setError(err.message || "Unable to log in. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+      setRecaptchaToken("");
+      setRecaptchaCreatedAt(0);
+    }
   };
 
   return (
@@ -129,6 +152,16 @@ function Login() {
                 </div>
               </div>
 
+              <RecaptchaV3Button
+                action="login"
+                token={recaptchaToken}
+                onToken={(token, createdAt) => {
+                  setRecaptchaToken(token);
+                  setRecaptchaCreatedAt(createdAt);
+                }}
+                onError={setError}
+              />
+
               <div className="form-options">
                 <label className="remember-label">
                   <input type="checkbox" />
@@ -144,8 +177,8 @@ function Login() {
                 <p className="form-error">{error}</p>
               )}
 
-              <button type="submit" className="auth-submit">
-                Sign In
+              <button type="submit" className="auth-submit" disabled={isSubmitting || !recaptchaToken}>
+                {isSubmitting ? "Signing In..." : "Sign In"}
                 <ArrowRight size={18} />
               </button>
 

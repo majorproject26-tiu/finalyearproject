@@ -182,3 +182,64 @@
     border-right-color: var(--border);
   }
 }
+
+.recaptcha-v3-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  margin: 14px 0;
+  border: 1px solid var(--border, #30364b);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.recaptcha-v3-copy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text, #fff);
+}
+
+.recaptcha-v3-copy > svg {
+  flex: 0 0 auto;
+  color: #a99aff;
+}
+
+.recaptcha-v3-copy div {
+  display: grid;
+  gap: 3px;
+}
+
+.recaptcha-v3-copy strong {
+  font-size: 13px;
+}
+
+.recaptcha-v3-copy span {
+  color: var(--muted, #aeb4c5);
+  font-size: 11px;
+}
+
+.recaptcha-v3-button {
+  flex: 0 0 auto;
+  padding: 8px 15px;
+  border: 1px solid #7868df;
+  border-radius: 7px;
+  background: #6958d1;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.recaptcha-v3-button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+@media (max-width: 420px) {
+  .recaptcha-v3-panel {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

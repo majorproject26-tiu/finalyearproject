@@ -1,6 +1,113 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f6fb;
+  --surface: #ffffff;
+  --surface-light: #edf1f8;
+  --text: #20283a;
+  --muted: #596579;
+  --border: #d7deea;
+  --primary: #6554d8;
+  --primary-hover: #5645c5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+:root[data-theme="light"] body {
+  color: var(--text);
+  background: var(--bg);
+}
+
+:root[data-theme="light"] .dashboard-layout,
+:root[data-theme="light"] .landing-page,
+:root[data-theme="light"] .auth-page,
+:root[data-theme="light"] .settings-page,
+:root[data-theme="light"] .analytics-page,
+:root[data-theme="light"] .mock-interview-page,
+:root[data-theme="light"] .resume-analyzer-page,
+:root[data-theme="light"] .resume-builder-page,
+:root[data-theme="light"] .question-bank-page,
+:root[data-theme="light"] .challenges-page,
+:root[data-theme="light"] .profile-page {
+  color: var(--text);
+  background-color: var(--bg);
+}
+
+:root[data-theme="light"] .sidebar,
+:root[data-theme="light"] .auth-container,
+:root[data-theme="light"] .auth-form-section,
+:root[data-theme="light"] .dashboard-topbar,
+:root[data-theme="light"] .dashboard-panel,
+:root[data-theme="light"] .stat-card,
+:root[data-theme="light"] .analytics-panel,
+:root[data-theme="light"] .analytics-stat-card,
+:root[data-theme="light"] .settings-content-card,
+:root[data-theme="light"] .settings-option-section,
+:root[data-theme="light"] .resume-section-card,
+:root[data-theme="light"] .resume-form,
+:root[data-theme="light"] .question-item,
+:root[data-theme="light"] .challenge-card,
+:root[data-theme="light"] .interview-setup-card,
+:root[data-theme="light"] .question-card,
+:root[data-theme="light"] .profile-card,
+:root[data-theme="light"] .quick-action-card,
+:root[data-theme="light"] .interview-row,
+:root[data-theme="light"] .challenge-modal {
+  color: var(--text);
+  background-color: var(--surface);
+  border-color: var(--border);
+}
+
+:root[data-theme="light"] .dashboard-content,
+:root[data-theme="light"] .settings-content,
+:root[data-theme="light"] .settings-toggle-row,
+:root[data-theme="light"] .settings-option-divider {
+  color: var(--text);
+  border-color: var(--border);
+}
+
+:root[data-theme="light"] .dashboard-layout h1,
+:root[data-theme="light"] .dashboard-layout h2,
+:root[data-theme="light"] .dashboard-layout h3,
+:root[data-theme="light"] .dashboard-layout h4,
+:root[data-theme="light"] .dashboard-layout p,
+:root[data-theme="light"] .dashboard-layout label,
+:root[data-theme="light"] .settings-page h1,
+:root[data-theme="light"] .settings-page h2,
+:root[data-theme="light"] .settings-page h3,
+:root[data-theme="light"] .settings-page h4,
+:root[data-theme="light"] .settings-page p,
+:root[data-theme="light"] .settings-page label,
+:root[data-theme="light"] .analytics-page h1,
+:root[data-theme="light"] .analytics-page h2,
+:root[data-theme="light"] .analytics-page h3,
+:root[data-theme="light"] .analytics-page h4,
+:root[data-theme="light"] .analytics-page p {
+  color: var(--text);
+}
+
+:root[data-theme="light"] .auth-logo,
+:root[data-theme="light"] .auth-form-wrapper h2,
+:root[data-theme="light"] .auth-form-wrapper label,
+:root[data-theme="light"] .auth-switch,
+:root[data-theme="light"] .form-description,
+:root[data-theme="light"] .landing-page h1,
+:root[data-theme="light"] .landing-page h2,
+:root[data-theme="light"] .landing-page h3,
+:root[data-theme="light"] .landing-page p {
+  color: var(--text);
+}
+
+:root[data-theme="light"] input,
+:root[data-theme="light"] textarea,
+:root[data-theme="light"] select {
+  color: var(--text);
+  background-color: #fff;
+  border-color: var(--border);
+}
+
 :root {
   font-family: 'Inter', sans-serif;
   color: #f8fafc;
@@ -6163,6 +6270,24 @@ img {
   gap: 7px;
   color: var(--muted);
   font-size: 10px;
+}
+
+/* Keep the dashboard corner avatar compact; the profile page has its own larger avatar. */
+.topbar-profile .profile-avatar {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border: 2px solid rgba(169, 154, 255, 0.3);
+  background: linear-gradient(135deg, #7565f5, #9d8cf5);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.topbar-profile .profile-avatar span {
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
 }
 
 /* RESPONSIVE */

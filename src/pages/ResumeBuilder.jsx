@@ -1,7 +1,8 @@
 
 import { useState } from "react";
-import { Download, FileText, Plus, Trash2, Eye } from "lucide-react";
+import { Download, FileText, Eye, Sparkles } from "lucide-react";
 import DashboardLayout from "../layouts/DashboardLayout";
+import { callAI } from "../lib/aiApi";
 
 function ResumeBuilder() {
   const [form, setForm] = useState({
@@ -20,6 +21,8 @@ function ResumeBuilder() {
     projects: "",
     certifications: ""
   });
+  const [aiBusy, setAiBusy] = useState("");
+  const [aiError, setAiError] = useState("");
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -27,6 +30,27 @@ function ResumeBuilder() {
 
   const handleDownload = () => {
     window.print();
+  };
+
+  const improveSection = async (field) => {
+    if (!form[field].trim()) {
+      setAiError("Write a draft first, then ask AI to improve it.");
+      return;
+    }
+    setAiBusy(field);
+    setAiError("");
+    try {
+      const result = await callAI("resumes/improve", {
+        section: field,
+        text: form[field],
+        role: form.title
+      });
+      setForm((previous) => ({ ...previous, [field]: result.text }));
+    } catch (err) {
+      setAiError(err.message);
+    } finally {
+      setAiBusy("");
+    }
   };
 
   const fields = [
@@ -54,6 +78,8 @@ function ResumeBuilder() {
             Download PDF
           </button>
         </div>
+
+        {aiError && <p className="form-error">{aiError}</p>}
 
         <div className="resume-builder-grid">
 
@@ -86,6 +112,9 @@ function ResumeBuilder() {
                 placeholder="Write a short professional introduction..."
                 rows={5}
               />
+              <button type="button" className="resume-download-btn" onClick={() => improveSection("summary")} disabled={Boolean(aiBusy)}>
+                <Sparkles size={16} /> {aiBusy === "summary" ? "Improving..." : "Improve with AI"}
+              </button>
             </div>
 
             <div className="resume-section-card">
@@ -128,6 +157,9 @@ function ResumeBuilder() {
                 placeholder="Mention your internships, job roles and responsibilities..."
                 rows={5}
               />
+              <button type="button" className="resume-download-btn" onClick={() => improveSection("experience")} disabled={Boolean(aiBusy)}>
+                <Sparkles size={16} /> {aiBusy === "experience" ? "Improving..." : "Improve with AI"}
+              </button>
             </div>
 
             <div className="resume-section-card">
@@ -139,6 +171,9 @@ function ResumeBuilder() {
                 placeholder="Project name, technologies used and description..."
                 rows={5}
               />
+              <button type="button" className="resume-download-btn" onClick={() => improveSection("projects")} disabled={Boolean(aiBusy)}>
+                <Sparkles size={16} /> {aiBusy === "projects" ? "Improving..." : "Improve with AI"}
+              </button>
             </div>
 
             <div className="resume-section-card">

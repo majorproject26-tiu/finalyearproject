@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   UserRound,
   Mail,
-  Phone,
   GraduationCap,
   BriefcaseBusiness,
   Code2,
@@ -18,24 +17,34 @@ import {
 } from "lucide-react";
 
 import DashboardLayout from "../layouts/DashboardLayout";
+import { getCurrentUser } from "../lib/currentUser";
 
 
 function Profile() {
 
   const [editing, setEditing] = useState(false);
 
-  const [profile, setProfile] = useState({
-    name: "Alex Morgan",
-    email: "alex@example.com",
-    phone: "+91 9876543210",
-    location: "Kolkata, India",
-    education: "Bachelor of Computer Applications",
-    institution: "Techno India University",
-    graduation: "2027",
-    role: "Frontend Developer",
-    experience: "Fresher",
-    bio: "Aspiring software developer passionate about building modern web applications and learning new technologies.",
-    skills: "HTML, CSS, JavaScript, React, Python, SQL"
+  const [profile, setProfile] = useState(() => {
+    const user = getCurrentUser();
+    let savedDetails;
+    try {
+      savedDetails = JSON.parse(localStorage.getItem("prepaiProfile") || "{}");
+    } catch {
+      savedDetails = {};
+    }
+    return {
+      name: user?.fullName || savedDetails.name || "",
+      email: user?.email || savedDetails.email || "",
+      phone: savedDetails.phone || "",
+      location: savedDetails.location || "",
+      education: user?.education || savedDetails.education || "",
+      institution: savedDetails.institution || "",
+      graduation: savedDetails.graduation || "",
+      role: user?.jobRole || savedDetails.role || "",
+      experience: savedDetails.experience || "",
+      bio: savedDetails.bio || "",
+      skills: savedDetails.skills || ""
+    };
   });
 
   const [savedProfile, setSavedProfile] = useState(profile);
@@ -55,6 +64,7 @@ function Profile() {
   const handleSave = (e) => {
     e.preventDefault();
     setSavedProfile(profile);
+    localStorage.setItem("prepaiProfile", JSON.stringify(profile));
     setEditing(false);
     setSaved(true);
   };

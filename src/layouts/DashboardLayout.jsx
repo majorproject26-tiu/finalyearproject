@@ -6,13 +6,20 @@ import {
   Search,
   Bell,
   Menu,
-  X,
-  UserRound
+  X
 } from "lucide-react";
 
 import Sidebar from "../components/Sidebar";
+import { getCurrentUser } from "../lib/currentUser";
 
 function DashboardLayout({ children }) {
+  const user = getCurrentUser();
+  const initials = user?.fullName
+    ?.trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("") || "U";
   const [mobileMenu, setMobileMenu] = useState(false);
   const navigate = useNavigate();
 
@@ -94,13 +101,17 @@ function DashboardLayout({ children }) {
 
             {/* PROFILE */}
             <div className="topbar-profile">
-              <div className="profile-avatar">
-                <UserRound size={19} />
+              <div
+                className="profile-avatar"
+                aria-label={`${user?.fullName || "User"} profile`}
+                title={user?.fullName || "User profile"}
+              >
+                <span>{initials}</span>
               </div>
 
               <div className="profile-details">
-                <h4>Student</h4>
-                <p>Free Account</p>
+                <h4>{user?.fullName || "Your account"}</h4>
+                <p>{user?.email || "PrepAI account"}</p>
               </div>
             </div>
 

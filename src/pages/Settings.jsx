@@ -17,19 +17,24 @@ import {
   AlertTriangle,
   CheckCircle2,
   Eye,
-  EyeOff
+  EyeOff,
+  Award
 } from "lucide-react";
 
 import DashboardLayout from "../layouts/DashboardLayout";
+import { getCurrentUser } from "../lib/currentUser";
 
 function Settings() {
 
   const [activeTab, setActiveTab] = useState("account");
   const [savedMessage, setSavedMessage] = useState("");
 
-  const [account, setAccount] = useState({
-    name: "Alex Morgan",
-    email: "alex@example.com"
+  const [account, setAccount] = useState(() => {
+    const user = getCurrentUser();
+    return {
+      name: user?.fullName || "",
+      email: user?.email || ""
+    };
   });
 
   const [password, setPassword] = useState({
@@ -41,9 +46,15 @@ function Settings() {
   const [showPasswords, setShowPasswords] = useState(false);
 
   const [appearance, setAppearance] = useState({
-    theme: "dark",
+    theme: localStorage.getItem("prepaiTheme") || "dark",
     compact: false
   });
+
+  const selectTheme = (theme) => {
+    localStorage.setItem("prepaiTheme", theme);
+    document.documentElement.dataset.theme = theme;
+    setAppearance((current) => ({ ...current, theme }));
+  };
 
   const [notifications, setNotifications] = useState({
     emailUpdates: true,
@@ -306,9 +317,7 @@ function Settings() {
 
           <button
             className={`settings-theme-card ${appearance.theme === "dark" ? "selected" : ""}`}
-            onClick={() =>
-              setAppearance({ ...appearance, theme: "dark" })
-            }
+            onClick={() => selectTheme("dark")}
           >
             <div className="theme-preview dark-preview">
               <Moon size={25} />
@@ -328,9 +337,7 @@ function Settings() {
 
           <button
             className={`settings-theme-card ${appearance.theme === "light" ? "selected" : ""}`}
-            onClick={() =>
-              setAppearance({ ...appearance, theme: "light" })
-            }
+            onClick={() => selectTheme("light")}
           >
             <div className="theme-preview light-preview">
               <Sun size={25} />
@@ -351,8 +358,7 @@ function Settings() {
         </div>
 
         <p className="settings-helper-text">
-          Theme selection is a preference preview. Applying a
-          site-wide light theme will be implemented separately.
+          Your selection applies throughout PrepAI and is saved on this device.
         </p>
       </div>
 

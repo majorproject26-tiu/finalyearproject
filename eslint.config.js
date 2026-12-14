@@ -18,4 +18,10 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
+  {
+    files: ['PrepAI_Backend/**/*.js'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
 ])

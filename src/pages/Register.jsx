@@ -12,6 +12,9 @@ import {
   BriefcaseBusiness,
   ArrowRight
 } from "lucide-react";
+import { getRecaptchaToken } from "../lib/recaptcha";
+import { submitAuth } from "../lib/authApi";
+import RecaptchaV3Button from "../components/RecaptchaV3Button";
 
 function Register() {
   const navigate = useNavigate();
@@ -29,6 +32,9 @@ function Register() {
   });
 
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [recaptchaToken, setRecaptchaToken] = useState("");
+  const [recaptchaCreatedAt, setRecaptchaCreatedAt] = useState(0);
 
   const handleChange = (e) => {
     setFormData({
@@ -37,7 +43,7 @@ function Register() {
     });
   };
 
-  const handleRegister = (e) => {
+  const handleRegister = async (e) => {
     e.preventDefault();
     setError("");
 
@@ -77,8 +83,32 @@ function Register() {
       return;
     }
 
-    // Temporary frontend demonstration
-    navigate("/dashboard");
+    if (!recaptchaToken) {
+      setError("Please click Verify to complete the reCAPTCHA security check.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const freshToken = Date.now() - recaptchaCreatedAt < 110000
+        ? recaptchaToken
+        : await getRecaptchaToken("register");
+      await submitAuth("register", {
+        fullName: fullName.trim(),
+        email: email.trim(),
+        password,
+        education,
+        jobRole,
+        recaptchaToken: freshToken
+      });
+      navigate("/dashboard");
+    } catch (err) {
+      setError(err.message || "Unable to create account. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+      setRecaptchaToken("");
+      setRecaptchaCreatedAt(0);
+    }
   };
 
   return (
@@ -288,6 +318,16 @@ function Register() {
                 </div>
               </div>
 
+              <RecaptchaV3Button
+                action="register"
+                token={recaptchaToken}
+                onToken={(token, createdAt) => {
+                  setRecaptchaToken(token);
+                  setRecaptchaCreatedAt(createdAt);
+                }}
+                onError={setError}
+              />
+
               {/* ERROR MESSAGE */}
 
               {error && (
@@ -296,8 +336,8 @@ function Register() {
 
               {/* SUBMIT */}
 
-              <button type="submit" className="auth-submit">
-                Create Account
+              <button type="submit" className="auth-submit" disabled={isSubmitting || !recaptchaToken}>
+                {isSubmitting ? "Creating Account..." : "Create Account"}
                 <ArrowRight size={18} />
               </button>
 
