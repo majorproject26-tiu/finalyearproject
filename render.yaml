@@ -16,38 +16,14 @@ services:
       - key: JWT_EXPIRES_IN
         value: 7d
       - key: CLIENT_ORIGIN
-        fromService:
-          type: web
-          name: prepai-web
-          envVarKey: RENDER_EXTERNAL_URL
+        sync: false
       - key: RECAPTCHA_SECRET_KEY
         sync: false
       - key: RECAPTCHA_EXPECTED_HOSTNAME
-        fromService:
-          type: web
-          name: prepai-web
-          envVarKey: RENDER_EXTERNAL_HOSTNAME
+        sync: false
       - key: RECAPTCHA_MIN_SCORE
         value: 0.5
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
         value: gemini-3.8-flash
-
-  - type: web
-    name: prepai-web
-    runtime: static
-    buildCommand: npm ci && npm run build
-    staticPublishPath: dist
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    envVars:
-      - key: VITE_API_URL
-        fromService:
-          type: web
-          name: prepai-api
-          envVarKey: RENDER_EXTERNAL_URL
-      - key: VITE_RECAPTCHA_SITE_KEY
-        sync: false
